@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rialo Quiz Challenge — Day 2</title>
+  <style>
+    :root{
+      --bg1: #e8f9ec;
+      --bg2: #d1f0d8;
+      --accent: #1f7a4c;
+      --accent-2: #44c07b;
+      --card: #ffffff;
+      --muted: #64748b;
+      --success: #10714a;
+      --danger: #c0392b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:#073029;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+    }
+
+    .wrap{
+      width:960px;
+      max-width:96vw;
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.75));
+      border-radius:18px;
+      box-shadow: 0 10px 30px rgba(5,60,30,0.12);
+      overflow:hidden;
+      display:grid;
+      grid-template-columns: 1fr 380px;
+    }
+
+    /* left: quiz area */
+    .quiz-area{
+      padding:28px 36px;
+      position:relative;
+    }
+    header.title{
+      display:flex;align-items:center;gap:12px;margin-bottom:18px
+    }
+    .logo{
+      width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(135deg,var(--accent),var(--accent-2));color:white;font-weight:700;font-size:20px
+    }
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:18px;
+      margin-top:18px;
+      box-shadow: 0 6px 16px rgba(8,48,30,0.06);
+    }
+
+    .question{font-size:18px;font-weight:600}
+    .options{display:grid;gap:10px;margin-top:12px}
+    .opt{
+      padding:12px;border-radius:10px;border:1px solid rgba(7,48,41,0.06);cursor:pointer;display:flex;align-items:center;gap:12px
+    }
+    .opt:hover{transform:translateY(-2px);transition:all .12s}
+    .opt.correct{background:linear-gradient(90deg, rgba(68,192,123,0.12), rgba(31,122,76,0.06));border-color:rgba(16,113,74,0.12)}
+    .opt.wrong{background:linear-gradient(90deg, rgba(240,100,100,0.06), rgba(192,40,40,0.03));border-color:rgba(192,57,43,0.12)}
+
+    .controls{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+    .btn{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(31,122,76,0.12)}
+
+    /* right column: timer & progress */
+    .side{
+      padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.82));
+      border-left:1px dashed rgba(7,48,41,0.04);
+      display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:flex-start
+    }
+    .timer-box{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .countdown{font-size:42px;font-weight:700;color:var(--accent)}
+    .progress{width:100%;height:12px;background:linear-gradient(90deg,#eaf7ee,#f5fffa);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width 0.3s linear}
+
+    .meta{width:100%;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+
+    .footer-note{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+
+    .result{padding:18px;text-align:center}
+    .score{font-size:36px;font-weight:800;color:var(--success)}
+    .small{font-size:13px;color:var(--muted)}
+
+    @media (max-width:880px){
+      .wrap{grid-template-columns:1fr;}
+      .side{order:2}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="quiz-area">
+      <div class="title">
+        <div class="logo">R</div>
+        <div>
+          <h1>Rialo Quiz Challenge — Day 2</h1>
+          <p class="lead">Green theme · colourful · timer per question · 10 questions</p>
+        </div>
+      </div>
+
+      <div class="card" id="quizCard">
+        <div id="qIndex" class="small" style="margin-bottom:8px">Question 1 of 10</div>
+        <div id="question" class="question">Loading question...</div>
+        <div class="options" id="options"></div>
+
+        <div class="controls">
+          <div class="meta small">Score: <strong id="score">0</strong></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn secondary" id="skipBtn">Skip</button>
+            <button class="btn" id="nextBtn" disabled>Next</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card result" id="resultCard" style="display:none;margin-top:18px">
+        <div class="small">Finished</div>
+        <div class="score" id="finalScore">0 / 10</div>
+        <div class="small" id="percent"></div>
+        <div style="margin-top:14px">
+          <button class="btn" id="retry">Retry</button>
+          <button class="btn secondary" id="review">Review Answers</button>
+        </div>
+      </div>
+
+    </div>
+
+    <aside class="side">
+      <div class="timer-box card">
+        <div class="small">Time left for this question</div>
+        <div class="countdown" id="countdown">20</div>
+        <div class="progress"><i id="progressBar" style="width:100%"></i></div>
+        <div class="footer-note">Timer is configurable in the source (default: 20s)</div>
+      </div>
+
+      <div class="card" style="width:100%;text-align:left">
+        <div class="small">Progress</div>
+        <div style="margin-top:8px">
+          <div id="progressDots" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+
+      <div class="card" style="width:100%;text-align:left">
+        <div class="small">About</div>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">Project: <strong>Rialo quiz challenge day2</strong><br/>Theme: Green · Colorful · Countdown per question</div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    /* Quiz data: 10 questions from the 'Introducing Rialo' post */
+    const quiz = [
+      {
+        q: "When was the 'Introducing Rialo' post published?",
+        choices: ["September 25, 2024","September 25, 2025","October 1, 2025","August 30, 2025"],
+        answer: 1
+      },
+      {
+        q: "Which best describes Rialo's positioning?",
+        choices: ["A traditional centralized database","A decentralized, high-performance blockchain with real-world integration","A pure payment token with no smart contract functionality","A blockchain only for gaming"],
+        answer: 1
+      },
+      {
+        q: "Which problem do today's blockchains suffer from (mentioned in post)?",
+        choices: ["Too few consensus algorithms","Inability to support NFTs","Wallets as bottlenecks requiring many signatures and steps","Lack of any cost for transactions"],
+        answer: 2
+      },
+      {
+        q: "Which real-world feature does Rialo support directly in smart contracts?",
+        choices: ["Live data via HTTPS calls","Real-time video streaming","Onchain web hosting","Embedded desktop applications"],
+        answer: 0
+      },
+      {
+        q: "What does Rialo propose for identity in Web3?",
+        choices: ["Only using complicated cryptographic keys","Using email, SMS, or social accounts as a Web3 passport","Identity is not supported","Forcing users to create new identities on Rialo"],
+        answer: 1
+      },
+      {
+        q: "Which is NOT one of the 'Real World' features mentioned?",
+        choices: ["Real World Speed (sub-second latency)","Real World Privacy","Real World Gaming Engine","Real World Reactivity"],
+        answer: 2
+      },
+      {
+        q: "What developer challenge does Rialo aim to address?",
+        choices: ["Having too much free capital","Drowning in integrations and off-chain services","Inability to write any smart contracts","Too fast user adoption"],
+        answer: 1
+      },
+      {
+        q: "Which programming ergonomics does Rialo bring to smart contracts?",
+        choices: ["Only simple 'if/then' statements","Event-driven logic, randomness, futures / promises","Visual drag-and-drop exclusively","No loops or await constructs"],
+        answer: 1
+      },
+      {
+        q: "What is the name of the network currently live for developers per the post?",
+        choices: ["Mainnet","Testnet","DevNet (private)","Staging Network"],
+        answer: 2
+      },
+      {
+        q: "Which is NOT listed as a user-facing pain point in the blog?",
+        choices: ["Unpredictable costs / fee spikes","Having to switch networks often","Wallet hacks being irreversible","Inability to view rich media content"],
+        answer: 3
+      }
+    ];
+
+    // Config
+    const perQuestionSeconds = 20; // change this to adjust timer
+
+    // State
+    let index = 0;
+    let score = 0;
+    let timer = null;
+    let secondsLeft = perQuestionSeconds;
+    const userAnswers = Array(quiz.length).fill(null);
+
+    // Elements
+    const qIndexEl = document.getElementById('qIndex');
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const scoreEl = document.getElementById('score');
+    const countdownEl = document.getElementById('countdown');
+    const progressBar = document.getElementById('progressBar');
+    const nextBtn = document.getElementById('nextBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const resultCard = document.getElementById('resultCard');
+    const finalScoreEl = document.getElementById('finalScore');
+    const percentEl = document.getElementById('percent');
+    const retryBtn = document.getElementById('retry');
+    const reviewBtn = document.getElementById('review');
+    const progressDots = document.getElementById('progressDots');
+
+    function renderProgressDots(){
+      progressDots.innerHTML = '';
+      for(let i=0;i<quiz.length;i++){
+        const d = document.createElement('div');
+        d.style.width='18px';d.style.height='18px';d.style.borderRadius='6px';
+        d.style.background = i<index ? 'linear-gradient(90deg,var(--accent),var(--accent-2))' : 'rgba(7,48,41,0.06)';
+        progressDots.appendChild(d);
+      }
+    }
+
+    function loadQuestion(){
+      clearInterval(timer);
+      secondsLeft = perQuestionSeconds;
+      countdownEl.textContent = secondsLeft;
+      progressBar.style.width = '100%';
+
+      const item = quiz[index];
+      qIndexEl.textContent = `Question ${index+1} of ${quiz.length}`;
+      questionEl.textContent = item.q;
+      optionsEl.innerHTML = '';
+      item.choices.forEach((c,i)=>{
+        const div = document.createElement('div');
+        div.className='opt';
+        div.dataset.idx = i;
+        div.innerHTML = `<div style=\"width:30px;height:30px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px\">${String.fromCharCode(65+i)}</div><div>${c}</div>`;
+        div.addEventListener('click', () => selectOption(i, div));
+        optionsEl.appendChild(div);
+      });
+
+      // enable/disable buttons
+      nextBtn.disabled = true;
+      renderProgressDots();
+
+      // start timer
+      timer = setInterval(()=>{
+        secondsLeft -= 1;
+        if(secondsLeft < 0){
+          clearInterval(timer);
+          handleTimeout();
+          return;
+        }
+        countdownEl.textContent = secondsLeft;
+        const pct = Math.max(0, (secondsLeft / perQuestionSeconds) * 100);
+        progressBar.style.width = pct + '%';
+      }, 1000);
+    }
+
+    function selectOption(choiceIdx, el){
+      if(userAnswers[index] !== null) return; // already answered
+      userAnswers[index] = choiceIdx;
+      clearInterval(timer);
+      const correct = quiz[index].answer;
+      const opts = [...optionsEl.children];
+      opts.forEach((o, i)=>{
+        o.classList.remove('correct','wrong');
+        if(i === correct) o.classList.add('correct');
+        if(i === choiceIdx && i !== correct) o.classList.add('wrong');
+      });
+
+      if(choiceIdx === correct){
+        score += 1;
+        scoreEl.textContent = score;
+      }
+
+      nextBtn.disabled = false;
+      // auto move to next after a short delay so user sees feedback
+      setTimeout(()=>{
+        if(index < quiz.length - 1){
+          index += 1; loadQuestion();
+        } else {
+          showResult();
+        }
+      }, 900);
+    }
+
+    function handleTimeout(){
+      // mark unanswered as null (already is), reveal correct answer
+      const correct = quiz[index].answer;
+      const opts = [...optionsEl.children];
+      opts.forEach((o,i)=>{ if(i===correct) o.classList.add('correct'); });
+      // proceed to next after short pause
+      setTimeout(()=>{
+        if(index < quiz.length - 1){ index += 1; loadQuestion(); }
+        else showResult();
+      }, 900);
+    }
+
+    nextBtn.addEventListener('click', ()=>{
+      clearInterval(timer);
+      if(index < quiz.length - 1){ index += 1; loadQuestion(); }
+      else showResult();
+    });
+
+    skipBtn.addEventListener('click', ()=>{
+      clearInterval(timer);
+      // leave userAnswers[index] as null
+      if(index < quiz.length - 1){ index += 1; loadQuestion(); }
+      else showResult();
+    });
+
+    function showResult(){
+      document.getElementById('quizCard').style.display = 'none';
+      resultCard.style.display = 'block';
+      finalScoreEl.textContent = `${score} / ${quiz.length}`;
+      percentEl.textContent = `${Math.round((score/quiz.length)*100)}% correct`;
+      // fill progress dots as final
+      progressDots.innerHTML = '';
+      quiz.forEach((_,i)=>{
+        const d = document.createElement('div');
+        d.style.width='20px';d.style.height='20px';d.style.borderRadius='6px';
+        d.style.background = userAnswers[i] === quiz[i].answer ? 'linear-gradient(90deg,var(--accent),var(--accent-2))' : 'rgba(7,48,41,0.06)';
+        progressDots.appendChild(d);
+      });
+    }
+
+    retryBtn.addEventListener('click', ()=>{
+      // reset
+      index = 0; score = 0; userAnswers.fill(null); scoreEl.textContent = score;
+      document.getElementById('quizCard').style.display = '';
+      resultCard.style.display = 'none';
+      loadQuestion();
+    });
+
+    reviewBtn.addEventListener('click', ()=>{
+      // simple review: go through questions showing correct answers
+      index = 0; document.getElementById('quizCard').style.display=''; resultCard.style.display='none';
+      loadQuestion();
+      // mark answered and disable selecting
+      for(let i=0;i<quiz.length;i++){
+        // we'll let the normal flow show correct answers as user clicks next/skip
+      }
+    });
+
+    // initial
+    loadQuestion();
+
+  </script>
+</body>
+</html>
